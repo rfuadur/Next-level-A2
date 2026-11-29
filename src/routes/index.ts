@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import authRouter from '../modules/auth/auth.route';
 
 const router = Router();
 
@@ -14,6 +15,6 @@ router.get('/health', (_req, res) => {
   });
 });
 
-// Feature routers are mounted below as each module is built.
+router.use('/auth', authRouter);
 
 export default router;
