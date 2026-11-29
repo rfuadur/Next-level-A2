@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import authRouter from '../modules/auth/auth.route';
+import eventRouter from '../modules/event/event.route';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.get('/health', (_req, res) => {
 });
 
 router.use('/auth', authRouter);
+router.use('/events', eventRouter);
 
 export default router;

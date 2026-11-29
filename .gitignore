@@ -24,4 +24,4 @@ npm-debug.log*
 .vercel
 
 # local notes (not part of the project)
-instructions,md
+instructions.md
