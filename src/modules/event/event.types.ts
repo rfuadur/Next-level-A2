@@ -33,3 +33,21 @@ export interface CreateEventInput {
 export interface CreateEventData extends CreateEventInput {
   organizer_id: number;
 }
+
+/** The organizer summary nested inside a single-event response. */
+export interface Organizer {
+  id: number;
+  name: string;
+  email: string;
+}
+
+/** A flat row from the events/users join, before the organizer is nested. */
+export interface EventWithOrganizerRow extends EventRow {
+  organizer_name: string;
+  organizer_email: string;
+}
+
+/** The single-event response: the event plus its organizer object. */
+export interface EventWithOrganizer extends EventRow {
+  organizer: Organizer;
+}

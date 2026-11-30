@@ -2,7 +2,11 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
 import * as eventController from './event.controller';
-import { createEventSchema, listEventsQuerySchema } from './event.validation';
+import {
+  createEventSchema,
+  eventIdParamSchema,
+  listEventsQuerySchema,
+} from './event.validation';
 
 const router = Router();
 
@@ -20,6 +24,12 @@ router.get(
   '/',
   validate({ query: listEventsQuerySchema }),
   eventController.getEvents
+);
+
+router.get(
+  '/:id',
+  validate({ params: eventIdParamSchema }),
+  eventController.getEventById
 );
 
 export default router;

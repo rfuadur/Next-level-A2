@@ -30,3 +30,14 @@ export const getEvents = catchAsync(async (req: Request, res: Response) => {
     data: events,
   });
 });
+
+export const getEventById = catchAsync(async (req: Request, res: Response) => {
+  // The id is already known to be digits, so Number() cannot produce NaN here.
+  const event = await eventService.getEventById(Number(req.params.id));
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: 'Event retrieved successfully',
+    data: event,
+  });
+});

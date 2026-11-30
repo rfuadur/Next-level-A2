@@ -41,3 +41,14 @@ export const createEventSchema = z.object({
 export const listEventsQuerySchema = z.object({
   search: z.string().trim().optional(),
 });
+
+export const eventIdParamSchema = z.object({
+  // Digits only and inside INTEGER range, checked together so a bad id
+  // reports one clear message instead of two overlapping ones.
+  id: z
+    .string('Event id is required')
+    .refine(
+      (value) => /^\d+$/.test(value) && Number(value) <= MAX_INT,
+      'Event id must be a positive integer'
+    ),
+});

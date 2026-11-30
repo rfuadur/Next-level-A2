@@ -1,5 +1,9 @@
 import { pool } from '../../config/db';
-import { CreateEventData, EventRow } from './event.types';
+import {
+  CreateEventData,
+  EventRow,
+  EventWithOrganizerRow,
+} from './event.types';
 
 /**
  * Column list shared by the selects in this file. It is a local constant that
@@ -8,6 +12,12 @@ import { CreateEventData, EventRow } from './event.types';
 const EVENT_FIELDS = `id, title, description, category, date, location,
                       total_seats, available_seats, price, organizer_id,
                       created_at, updated_at`;
+
+/** The same list, qualified for the query that joins the users table. */
+const EVENT_FIELDS_QUALIFIED = `e.id, e.title, e.description, e.category, e.date,
+                                e.location, e.total_seats, e.available_seats,
+                                e.price, e.organizer_id, e.created_at,
+                                e.updated_at`;
 
 export const create = async (data: CreateEventData): Promise<EventRow> => {
   // $6 is used twice on purpose: available_seats starts equal to total_seats.
@@ -53,4 +63,24 @@ export const findAll = async (search?: string): Promise<EventRow[]> => {
   );
 
   return result.rows;
+};
+
+/**
+ * One round trip for the event and its organizer. The two user columns come
+ * back aliased and flat; the service nests them into an `organizer` object.
+ */
+export const findByIdWithOrganizer = async (
+  id: number
+): Promise<EventWithOrganizerRow | null> => {
+  const result = await pool.query<EventWithOrganizerRow>(
+    `SELECT ${EVENT_FIELDS_QUALIFIED},
+            u.name  AS organizer_name,
+            u.email AS organizer_email
+       FROM events e
+       JOIN users u ON u.id = e.organizer_id
+      WHERE e.id = $1`,
+    [id]
+  );
+
+  return result.rows[0] ?? null;
 };
