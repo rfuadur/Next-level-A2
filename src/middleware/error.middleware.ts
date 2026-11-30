@@ -7,6 +7,7 @@ import { env } from '../config/env';
 const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 const CHECK_VIOLATION = '23514';
+const NUMERIC_OUT_OF_RANGE = '22003';
 
 interface DatabaseError extends Error {
   code?: string;
@@ -56,6 +57,10 @@ export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
       case CHECK_VIOLATION:
         statusCode = 400;
         message = 'Request violates a data constraint';
+        break;
+      case NUMERIC_OUT_OF_RANGE:
+        statusCode = 400;
+        message = 'A numeric value in this request is out of range';
         break;
       default:
         break;
