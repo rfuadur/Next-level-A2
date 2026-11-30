@@ -51,3 +51,22 @@ export interface EventWithOrganizerRow extends EventRow {
 export interface EventWithOrganizer extends EventRow {
   organizer: Organizer;
 }
+
+/** The validated request body for updating an event: every field optional. */
+export interface UpdateEventInput {
+  title?: string;
+  description?: string;
+  category?: string;
+  date?: Date;
+  location?: string;
+  total_seats?: number;
+  price?: number;
+}
+
+/**
+ * What the repository writes. `available_seats` is not client-editable: the
+ * service derives it when `total_seats` changes.
+ */
+export interface UpdateEventData extends UpdateEventInput {
+  available_seats?: number;
+}

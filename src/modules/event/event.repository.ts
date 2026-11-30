@@ -3,6 +3,7 @@ import {
   CreateEventData,
   EventRow,
   EventWithOrganizerRow,
+  UpdateEventData,
 } from './event.types';
 
 /**
@@ -83,4 +84,107 @@ export const findByIdWithOrganizer = async (
   );
 
   return result.rows[0] ?? null;
+};
+
+export const findById = async (id: number): Promise<EventRow | null> => {
+  const result = await pool.query<EventRow>(
+    `SELECT ${EVENT_FIELDS}
+       FROM events
+      WHERE id = $1`,
+    [id]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+/**
+ * Seats already sold for an event: the sum of tickets on its confirmed
+ * bookings. COALESCE keeps the answer 0 instead of NULL when there are none.
+ */
+export const countConfirmedTickets = async (
+  eventId: number
+): Promise<number> => {
+  const result = await pool.query<{ sold: string }>(
+    `SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+       FROM bookings
+      WHERE event_id = $1 AND status = 'confirmed'`,
+    [eventId]
+  );
+
+  // SUM() over an integer column returns a bigint, which pg gives us as a
+  // string, so it is converted here rather than further up the stack.
+  return Number(result.rows[0].sold);
+};
+
+export const hasConfirmedBookings = async (
+  eventId: number
+): Promise<boolean> => {
+  // EXISTS stops at the first matching row instead of counting them all.
+  const result = await pool.query<{ exists: boolean }>(
+    `SELECT EXISTS (
+              SELECT 1
+                FROM bookings
+               WHERE event_id = $1 AND status = 'confirmed'
+            ) AS exists`,
+    [eventId]
+  );
+
+  return result.rows[0].exists;
+};
+
+/**
+ * The columns this repository is willing to write, as a fixed list in the
+ * code. The SET clause is assembled from this list alone, so a request can
+ * choose which of these columns change but can never introduce another one.
+ */
+const UPDATABLE_COLUMNS = [
+  'title',
+  'description',
+  'category',
+  'date',
+  'location',
+  'total_seats',
+  'available_seats',
+  'price',
+] as const;
+
+export const update = async (
+  id: number,
+  data: UpdateEventData
+): Promise<EventRow | null> => {
+  const assignments: string[] = [];
+  const values: unknown[] = [];
+
+  for (const column of UPDATABLE_COLUMNS) {
+    const value = data[column];
+
+    if (value !== undefined) {
+      values.push(value);
+      // Column name from the list above, value always as a placeholder.
+      assignments.push(`${column} = $${values.length}`);
+    }
+  }
+
+  if (assignments.length === 0) {
+    // Validation already requires at least one field, so this is a safety net.
+    return findById(id);
+  }
+
+  values.push(id);
+
+  const result = await pool.query<EventRow>(
+    `UPDATE events
+        SET ${assignments.join(', ')}, updated_at = NOW()
+      WHERE id = $${values.length}
+      RETURNING ${EVENT_FIELDS}`,
+    values
+  );
+
+  return result.rows[0] ?? null;
+};
+
+export const removeById = async (id: number): Promise<boolean> => {
+  const result = await pool.query(`DELETE FROM events WHERE id = $1`, [id]);
+
+  return result.rowCount !== null && result.rowCount > 0;
 };

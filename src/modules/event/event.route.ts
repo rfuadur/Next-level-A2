@@ -6,6 +6,7 @@ import {
   createEventSchema,
   eventIdParamSchema,
   listEventsQuerySchema,
+  updateEventSchema,
 } from './event.validation';
 
 const router = Router();
@@ -30,6 +31,22 @@ router.get(
   '/:id',
   validate({ params: eventIdParamSchema }),
   eventController.getEventById
+);
+
+router.patch(
+  '/:id',
+  authenticate,
+  authorize('organizer'),
+  validate({ params: eventIdParamSchema, body: updateEventSchema }),
+  eventController.updateEvent
+);
+
+router.delete(
+  '/:id',
+  authenticate,
+  authorize('organizer'),
+  validate({ params: eventIdParamSchema }),
+  eventController.deleteEvent
 );
 
 export default router;
