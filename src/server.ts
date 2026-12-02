@@ -31,4 +31,12 @@ const startServer = async (): Promise<void> => {
   }
 };
 
-void startServer();
+// On a serverless host there is no port to own: the platform imports the module
+// and invokes the exported app per request. Binding a port and probing the
+// database on every cold start would only slow that down, so the listener runs
+// just when this process is the one serving traffic.
+if (!process.env.VERCEL) {
+  void startServer();
+}
+
+export default app;
