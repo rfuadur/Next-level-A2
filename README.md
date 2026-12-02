@@ -14,7 +14,7 @@ through the native `pg` driver. No ORM.
 | | |
 | :--- | :--- |
 | **GitHub repository** | https://github.com/rfuadur/Next-level-A2 |
-| **Live deployment** | _to be added after deployment_ |
+| **Live deployment** | https://next-level-a2-ten.vercel.app |
 | **Interview video** | https://drive.google.com/file/d/1SjbSMlyWiRnorjRWrnyWUjX6y14vK2hP/view?usp=sharing |
 
 ---
@@ -162,6 +162,8 @@ route  ->  controller  ->  service  ->  repository
 ---
 
 ## API documentation
+
+**Base URL (live):** `https://next-level-a2-ten.vercel.app/api/v1`
 
 **Base URL (local):** `http://localhost:5000/api/v1`
 
@@ -714,3 +716,7 @@ query can forget to set it.
 - **Centralized error handling.** A custom `AppError` carries the status code and message;
   Zod errors become `400` with a field-by-field `errors` array, and known Postgres error codes
   are mapped to appropriate statuses.
+- **Deployed as a serverless function.** `src/app.ts` and `src/server.ts` both default-export the
+  Express app so the host can import it and invoke it per request. The port listener and the
+  start-up database probe are skipped when the process is not the one owning a port, which keeps
+  cold starts short and stops a transient database blip from killing a function instance.
