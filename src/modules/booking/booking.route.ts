@@ -2,7 +2,10 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
 import * as bookingController from './booking.controller';
-import { createBookingSchema } from './booking.validation';
+import {
+  bookingIdParamSchema,
+  createBookingSchema,
+} from './booking.validation';
 
 const router = Router();
 
@@ -17,5 +20,14 @@ router.post(
 );
 
 router.get('/', authenticate, bookingController.getMyBookings);
+
+// Any signed-in user may cancel, but only their own booking: ownership is
+// checked in the service, so there is no role guard here.
+router.patch(
+  '/:id/cancel',
+  authenticate,
+  validate({ params: bookingIdParamSchema }),
+  bookingController.cancelBooking
+);
 
 export default router;

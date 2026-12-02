@@ -81,6 +81,73 @@ export const createBooking = async (
   }
 };
 
+export const findById = async (id: number): Promise<BookingRow | null> => {
+  const result = await pool.query<BookingRow>(
+    `SELECT ${BOOKING_FIELDS}
+       FROM bookings
+      WHERE id = $1`,
+    [id]
+  );
+
+  return result.rows[0] ?? null;
+};
+
+/**
+ * Cancels a booking and puts its seats back on the event, atomically.
+ *
+ * Returns null when nothing was cancelled, which means the row was already
+ * cancelled: the service turns that into a 409.
+ */
+export const cancelBooking = async (
+  bookingId: number,
+  eventId: number,
+  ticketsBooked: number
+): Promise<BookingRow | null> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    // `AND status = 'confirmed'` is the race guard. Two cancel requests for
+    // the same booking both pass the service's checks, but only one of them
+    // matches a confirmed row here, so the seats are returned exactly once.
+    const cancelled = await client.query<BookingRow>(
+      `UPDATE bookings
+          SET status = 'cancelled',
+              updated_at = NOW()
+        WHERE id = $1 AND status = 'confirmed'
+       RETURNING ${BOOKING_FIELDS}`,
+      [bookingId]
+    );
+
+    if (cancelled.rows.length === 0) {
+      await client.query('ROLLBACK');
+
+      return null;
+    }
+
+    // Read-modify-write happens inside Postgres rather than in JavaScript, so
+    // the addition needs no explicit row lock to stay correct.
+    await client.query(
+      `UPDATE events
+          SET available_seats = available_seats + $2,
+              updated_at = NOW()
+        WHERE id = $1`,
+      [eventId, ticketsBooked]
+    );
+
+    await client.query('COMMIT');
+
+    return cancelled.rows[0];
+  } catch (error) {
+    await client.query('ROLLBACK');
+
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 /**
  * Every booking of one user, newest first, with the event it belongs to.
  * The id is the tiebreaker so two bookings made in the same millisecond still

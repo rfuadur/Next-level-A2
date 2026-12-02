@@ -77,3 +77,49 @@ export const getMyBookings = async (
 
   return rows.map(toListItem);
 };
+
+export const cancelBooking = async (
+  bookingId: number,
+  userId: number
+): Promise<BookingRow> => {
+  const booking = await bookingRepository.findById(bookingId);
+
+  // Existence first, then ownership: the other order would tell a stranger
+  // which booking ids exist from the difference between 403 and 404.
+  if (!booking) {
+    throw AppError.notFound('Booking not found');
+  }
+
+  if (booking.attendee_id !== userId) {
+    throw AppError.forbidden('You can only cancel your own bookings');
+  }
+
+  if (booking.status === 'cancelled') {
+    throw AppError.conflict('This booking has already been cancelled');
+  }
+
+  const event = await eventRepository.findById(booking.event_id);
+
+  if (!event) {
+    throw AppError.notFound('Event not found');
+  }
+
+  if (event.date.getTime() <= Date.now()) {
+    throw AppError.badRequest(
+      'This event has already taken place, so the booking can no longer be cancelled'
+    );
+  }
+
+  const cancelled = await bookingRepository.cancelBooking(
+    bookingId,
+    booking.event_id,
+    booking.tickets_booked
+  );
+
+  // Another request cancelled it between the check above and the update.
+  if (!cancelled) {
+    throw AppError.conflict('This booking has already been cancelled');
+  }
+
+  return cancelled;
+};

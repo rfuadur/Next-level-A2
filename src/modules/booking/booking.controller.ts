@@ -31,3 +31,17 @@ export const getMyBookings = catchAsync(async (req: Request, res: Response) => {
     data: bookings,
   });
 });
+
+export const cancelBooking = catchAsync(async (req: Request, res: Response) => {
+  const user = getAuthUser(req);
+  const booking = await bookingService.cancelBooking(
+    Number(req.params.id),
+    user.id
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: 'Booking cancelled successfully',
+    data: booking,
+  });
+});
